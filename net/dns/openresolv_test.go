@@ -105,7 +105,7 @@ func TestOpenresolvGetBaseConfig(t *testing.T) {
 			// snippet, so "resolvconf -l" must not be run at all, lest
 			// openresolv hand our own config back as our upstream.
 			name:       "only_tailscale_registered",
-			resolvconf: fakeResolvconf{listOut: "tailscale\n"},
+			resolvconf: fakeResolvconf{listOut: "gentility\n"}, // genscale: our snippet
 			wantArgv:   []string{"-i"},
 		},
 		{
@@ -133,7 +133,7 @@ func TestOpenresolvGetBaseConfig(t *testing.T) {
 		{
 			name: "tailscale_among_others",
 			resolvconf: fakeResolvconf{
-				listOut: "eth0 tailscale wlan0\n",
+				listOut: "eth0 gentility wlan0\n", // genscale: our snippet
 				// Diagnostics on stderr must never be parsed as snippet names.
 				listErr: "No resolv.conf for key bogus\n",
 				dumpOut: eth0Dump,
@@ -195,7 +195,7 @@ func TestOpenresolvGetBaseConfig(t *testing.T) {
 			name: "quad-100_in_another_snippet",
 			resolvconf: fakeResolvconf{
 				listOut: "eth0\n",
-				dumpOut: "nameserver 100.100.100.100\nnameserver 192.168.1.1\nnameserver fd7a:115c:a1e0::53\nsearch lan\n",
+				dumpOut: "nameserver 100.100.100.100\nnameserver 192.168.1.1\nnameserver fd06:6e7::53\nsearch lan\n",
 			},
 			wantNameservers: []string{"192.168.1.1"},
 			wantSearch:      []string{"lan."},
