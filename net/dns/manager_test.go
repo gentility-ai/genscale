@@ -1152,6 +1152,42 @@ func TestManager(t *testing.T) {
 			goos: "darwin",
 		},
 		{
+			// genscale: a 6net node on macOS. MagicDNS routes its own
+			// organization's domain, answered locally. Every route is a
+			// MatchDomain, so /etc/resolver gets a file for it and the query
+			// reaches quad-100. Upstream does this itself since v1.102 (it
+			// splits on macOS as on Linux, and no longer reads the base
+			// config); this case pins it for 6net's shape of config.
+			name: "darwin-6net-magicdns-matches-every-route",
+			in: Config{
+				OnlyIPv6: true,
+				Routes: upstreams(
+					"xlabs.6net.io", "",
+					"corp.com", "2.2.2.2"),
+				Hosts: hosts(
+					"laptop.xlabs.6net.io.", "fd06:6e7:0:1::2"),
+				SearchDomains: fqdns("xlabs.6net.io"),
+			},
+			split: true,
+			bs: OSConfig{
+				Nameservers:   mustIPs("192.168.1.1"),
+				SearchDomains: fqdns("lan"),
+			},
+			os: OSConfig{
+				Nameservers:   mustIPs("fd06:6e7::53"),
+				SearchDomains: fqdns("xlabs.6net.io"),
+				MatchDomains:  fqdns("corp.com", "xlabs.6net.io"),
+			},
+			rs: resolver.Config{
+				Routes: upstreams(
+					"corp.com.", "2.2.2.2"),
+				Hosts: hosts(
+					"laptop.xlabs.6net.io.", "fd06:6e7:0:1::2"),
+				LocalDomains: fqdns("xlabs.6net.io."),
+			},
+			goos: "darwin",
+		},
+		{
 			name: "populate-hosts-magicdns",
 			in: Config{
 				Routes: upstreams(
