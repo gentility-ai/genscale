@@ -40,14 +40,14 @@ type Config = router.Config
 
 func TestRouterStates(t *testing.T) {
 	basic := `
-ip rule add -4 pref 5210 fwmark 0x80000/0xff0000 table main
-ip rule add -4 pref 5230 fwmark 0x80000/0xff0000 table default
-ip rule add -4 pref 5250 fwmark 0x80000/0xff0000 type unreachable
-ip rule add -4 pref 5270 table 52
-ip rule add -6 pref 5210 fwmark 0x80000/0xff0000 table main
-ip rule add -6 pref 5230 fwmark 0x80000/0xff0000 table default
-ip rule add -6 pref 5250 fwmark 0x80000/0xff0000 type unreachable
-ip rule add -6 pref 5270 table 52
+ip rule add -4 pref 5110 fwmark 0x80000/0xff0000 table main
+ip rule add -4 pref 5130 fwmark 0x80000/0xff0000 table default
+ip rule add -4 pref 5150 fwmark 0x80000/0xff0000 type unreachable
+ip rule add -4 pref 5170 table 66
+ip rule add -6 pref 5110 fwmark 0x80000/0xff0000 table main
+ip rule add -6 pref 5130 fwmark 0x80000/0xff0000 table default
+ip rule add -6 pref 5150 fwmark 0x80000/0xff0000 type unreachable
+ip rule add -6 pref 5170 table 66
 `
 	states := []struct {
 		name string
@@ -81,8 +81,8 @@ ip addr add 100.101.102.103/10 dev tailscale0` + basic,
 			want: `
 up
 ip addr add 100.101.102.103/10 dev tailscale0
-ip route add 100.100.100.100/32 dev tailscale0 table 52
-ip route add 192.168.16.0/24 dev tailscale0 table 52` + basic,
+ip route add 100.100.100.100/32 dev tailscale0 table 66
+ip route add 192.168.16.0/24 dev tailscale0 table 66` + basic,
 		},
 
 		{
@@ -96,8 +96,8 @@ ip route add 192.168.16.0/24 dev tailscale0 table 52` + basic,
 			want: `
 up
 ip addr add 100.101.102.103/10 dev tailscale0
-ip route add 100.100.100.100/32 dev tailscale0 table 52
-ip route add 192.168.16.0/24 dev tailscale0 table 52` + basic,
+ip route add 100.100.100.100/32 dev tailscale0 table 66
+ip route add 192.168.16.0/24 dev tailscale0 table 66` + basic,
 		},
 
 		{
@@ -113,8 +113,8 @@ ip route add 192.168.16.0/24 dev tailscale0 table 52` + basic,
 			want: `
 up
 ip addr add 100.101.102.104/10 dev tailscale0
-ip route add 10.0.0.0/8 dev tailscale0 table 52
-ip route add 100.100.100.100/32 dev tailscale0 table 52` + basic +
+ip route add 10.0.0.0/8 dev tailscale0 table 66
+ip route add 100.100.100.100/32 dev tailscale0 table 66` + basic +
 				`v4/filter/FORWARD -j ts-forward
 v4/filter/INPUT -j ts-input
 v4/filter/ts-forward -i tailscale0 -j MARK --set-mark 0x40000/0xff0000
@@ -154,8 +154,8 @@ v6/nat/ts-postrouting -m mark --mark 0x40000/0xff0000 -j MASQUERADE
 			want: `
 up
 ip addr add 100.101.102.104/10 dev tailscale0
-ip route add 10.0.0.0/8 dev tailscale0 table 52
-ip route add 100.100.100.100/32 dev tailscale0 table 52` + basic +
+ip route add 10.0.0.0/8 dev tailscale0 table 66
+ip route add 100.100.100.100/32 dev tailscale0 table 66` + basic +
 				`v4/filter/FORWARD -j ts-forward
 v4/filter/INPUT -j ts-input
 v4/filter/ts-forward -i tailscale0 -j MARK --set-mark 0x40000/0xff0000
@@ -190,8 +190,8 @@ v6/nat/ts-postrouting -m mark --mark 0x40000/0xff0000 -j MASQUERADE
 			want: `
 up
 ip addr add 100.101.102.104/10 dev tailscale0
-ip route add 10.0.0.0/8 dev tailscale0 table 52
-ip route add 100.100.100.100/32 dev tailscale0 table 52` + basic +
+ip route add 10.0.0.0/8 dev tailscale0 table 66
+ip route add 100.100.100.100/32 dev tailscale0 table 66` + basic +
 				`v4/filter/FORWARD -j ts-forward
 v4/filter/INPUT -j ts-input
 v4/filter/ts-forward -i tailscale0 -j MARK --set-mark 0x40000/0xff0000
@@ -227,8 +227,8 @@ v6/nat/POSTROUTING -j ts-postrouting
 			want: `
 up
 ip addr add 100.101.102.104/10 dev tailscale0
-ip route add 10.0.0.0/8 dev tailscale0 table 52
-ip route add 100.100.100.100/32 dev tailscale0 table 52` + basic +
+ip route add 10.0.0.0/8 dev tailscale0 table 66
+ip route add 100.100.100.100/32 dev tailscale0 table 66` + basic +
 				`v4/filter/FORWARD -j ts-forward
 v4/filter/INPUT -j ts-input
 v4/filter/ts-forward -i tailscale0 -j MARK --set-mark 0x40000/0xff0000
@@ -261,8 +261,8 @@ v6/nat/POSTROUTING -j ts-postrouting
 			want: `
 up
 ip addr add 100.101.102.104/10 dev tailscale0
-ip route add 10.0.0.0/8 dev tailscale0 table 52
-ip route add 100.100.100.100/32 dev tailscale0 table 52` + basic +
+ip route add 10.0.0.0/8 dev tailscale0 table 66
+ip route add 100.100.100.100/32 dev tailscale0 table 66` + basic +
 				`v4/filter/FORWARD -j ts-forward
 v4/filter/INPUT -j ts-input
 v4/filter/ts-forward -i tailscale0 -j MARK --set-mark 0x40000/0xff0000
@@ -296,8 +296,8 @@ v6/nat/POSTROUTING -j ts-postrouting
 			want: `
 up
 ip addr add 100.101.102.104/10 dev tailscale0
-ip route add 10.0.0.0/8 dev tailscale0 table 52
-ip route add 100.100.100.100/32 dev tailscale0 table 52` + basic +
+ip route add 10.0.0.0/8 dev tailscale0 table 66
+ip route add 100.100.100.100/32 dev tailscale0 table 66` + basic +
 				`v4/filter/ts-forward -i tailscale0 -j MARK --set-mark 0x40000/0xff0000
 v4/filter/ts-forward -m mark --mark 0x40000/0xff0000 -j ACCEPT
 v4/filter/ts-forward -o tailscale0 -s 100.64.0.0/10 -j DROP
@@ -320,8 +320,8 @@ v6/filter/ts-forward -o tailscale0 -j ACCEPT
 			want: `
 up
 ip addr add 100.101.102.104/10 dev tailscale0
-ip route add 10.0.0.0/8 dev tailscale0 table 52
-ip route add 100.100.100.100/32 dev tailscale0 table 52` + basic +
+ip route add 10.0.0.0/8 dev tailscale0 table 66
+ip route add 100.100.100.100/32 dev tailscale0 table 66` + basic +
 				`v4/filter/FORWARD -j ts-forward
 v4/filter/INPUT -j ts-input
 v4/filter/ts-forward -i tailscale0 -j MARK --set-mark 0x40000/0xff0000
@@ -355,9 +355,9 @@ v6/nat/POSTROUTING -j ts-postrouting
 			want: `
 up
 ip addr add 100.101.102.104/10 dev tailscale0
-ip route add 0.0.0.0/0 dev tailscale0 table 52
-ip route add 100.100.100.100/32 dev tailscale0 table 52
-ip route add throw 10.0.0.0/8 table 52` + basic +
+ip route add 0.0.0.0/0 dev tailscale0 table 66
+ip route add 100.100.100.100/32 dev tailscale0 table 66
+ip route add throw 10.0.0.0/8 table 66` + basic +
 				`v4/filter/FORWARD -j ts-forward
 v4/filter/INPUT -j ts-input
 v4/filter/ts-forward -i tailscale0 -j MARK --set-mark 0x40000/0xff0000
@@ -391,10 +391,10 @@ v6/nat/POSTROUTING -j ts-postrouting
 			want: `
 up
 ip addr add 100.101.102.104/10 dev tailscale0
-ip route add 0.0.0.0/0 dev tailscale0 table 52
-ip route add 100.100.100.100/32 dev tailscale0 table 52
-ip route add throw 10.0.0.0/8 table 52
-ip route add throw 192.168.0.0/24 table 52` + basic,
+ip route add 0.0.0.0/0 dev tailscale0 table 66
+ip route add 100.100.100.100/32 dev tailscale0 table 66
+ip route add throw 10.0.0.0/8 table 66
+ip route add throw 192.168.0.0/24 table 66` + basic,
 		},
 		{
 			name: "subnet-routes-connmark-for-rp_filter",
@@ -408,7 +408,7 @@ ip route add throw 192.168.0.0/24 table 52` + basic,
 			want: `
 up
 ip addr add 100.101.102.104/10 dev tailscale0
-ip route add 100.100.100.100/32 dev tailscale0 table 52` + basic +
+ip route add 100.100.100.100/32 dev tailscale0 table 66` + basic +
 				`v4/filter/FORWARD -j ts-forward
 v4/filter/INPUT -j ts-input
 v4/filter/ts-forward -i tailscale0 -j MARK --set-mark 0x40000/0xff0000
@@ -445,7 +445,7 @@ v6/nat/ts-postrouting -m mark --mark 0x40000/0xff0000 -j MASQUERADE
 			want: `
 up
 ip addr add 100.101.102.104/10 dev tailscale0
-ip route add 100.100.100.100/32 dev tailscale0 table 52` + basic +
+ip route add 100.100.100.100/32 dev tailscale0 table 66` + basic +
 				`v4/filter/FORWARD -j ts-forward
 v4/filter/INPUT -j ts-input
 v4/filter/ts-forward -i tailscale0 -j MARK --set-mark 0x40000/0xff0000
@@ -483,7 +483,7 @@ v6/nat/ts-postrouting -m mark --mark 0x40000/0xff0000 -j MASQUERADE
 			want: `
 up
 ip addr add 100.101.102.104/10 dev tailscale0
-ip route add 100.100.100.100/32 dev tailscale0 table 52` + basic +
+ip route add 100.100.100.100/32 dev tailscale0 table 66` + basic +
 				`v4/filter/FORWARD -j ts-forward
 v4/filter/INPUT -j ts-input
 v4/filter/ts-forward -i tailscale0 -j MARK --set-mark 0x40000/0xff0000
@@ -1284,8 +1284,8 @@ func TestRuleDeletedEvent(t *testing.T) {
 	lt.r.nfr = fake.nfr
 	defer lt.Close()
 	event := netmon.RuleDeleted{
-		Table:    52,
-		Priority: 5210,
+		Table:    uint8(tailscaleRouteTable.Num),
+		Priority: uint32(lt.r.ipPolicyPrefBase + 10),
 	}
 	tw := eventbustest.NewWatcher(t, bus)
 
@@ -1694,7 +1694,7 @@ func TestSetRemovesOrphanedTailscaleAddrs(t *testing.T) {
 	// address that must be left alone.
 	fake.ips = []string{
 		"100.64.0.99/32 dev tailscale0",         // CGNAT v4 orphan
-		"fd7a:115c:a1e0::99/128 dev tailscale0", // ULA v6 orphan
+		"fd06:6e7::99/128 dev tailscale0", // ULA v6 orphan
 		"192.168.1.5/24 dev tailscale0",         // non-Tailscale, leave alone
 	}
 	slices.Sort(fake.ips)
@@ -1712,7 +1712,7 @@ func TestSetRemovesOrphanedTailscaleAddrs(t *testing.T) {
 	}
 	for _, gone := range []string{
 		"100.64.0.99/32 dev tailscale0",
-		"fd7a:115c:a1e0::99/128 dev tailscale0",
+		"fd06:6e7::99/128 dev tailscale0",
 	} {
 		if slices.Contains(fake.ips, gone) {
 			t.Errorf("orphaned Tailscale addr %q was not removed; ips=%q", gone, fake.ips)
@@ -1790,7 +1790,7 @@ func TestSetKeepsServiceAddrs(t *testing.T) {
 
 	const (
 		vip4   = "100.99.1.1/32 dev tailscale0"
-		vip6   = "fd7a:115c:a1e0::9901/128 dev tailscale0"
+		vip6   = "fd06:6e7::9901/128 dev tailscale0"
 		orphan = "100.64.0.99/32 dev tailscale0"
 	)
 	fake.ips = []string{vip4, vip6, orphan}
@@ -1799,7 +1799,7 @@ func TestSetKeepsServiceAddrs(t *testing.T) {
 	up := func(localAddr string) *Config {
 		return &Config{
 			LocalAddrs:    mustCIDRs(localAddr),
-			ServiceAddrs:  mustCIDRs("100.99.1.1/32", "fd7a:115c:a1e0::9901/128"),
+			ServiceAddrs:  mustCIDRs("100.99.1.1/32", "fd06:6e7::9901/128"),
 			NetfilterMode: netfilterOff,
 		}
 	}
@@ -1949,7 +1949,7 @@ func TestSetKeepsNonTailscaleAddrs(t *testing.T) {
 		"100.115.92.5/32 dev tailscale0",       // ChromeOS VM range: in CGNAT, not a Tailscale IP
 		"100.63.0.1/32 dev tailscale0",         // just below CGNAT 100.64.0.0/10
 		"100.128.0.1/32 dev tailscale0",        // just above CGNAT
-		"fd7a:115c:a1e1::1/128 dev tailscale0", // adjacent to the Tailscale ULA /48, not in it
+		"fd06:6e7:1::1/128 dev tailscale0", // adjacent to the Tailscale ULA /48, not in it
 	}
 	fake.ips = append([]string(nil), keep...)
 	slices.Sort(fake.ips)
@@ -1973,10 +1973,10 @@ func TestOrphanedAddrs(t *testing.T) {
 	p := netip.MustParsePrefix
 	// orphanedAddrs yields in kernelAddrs order, but compare as sets to be safe.
 	got := set.SetOf(slices.Collect(orphanedAddrs(
-		slices.Values([]netip.Prefix{p("100.64.0.1/32"), p("100.64.0.99/32"), p("fd7a:115c:a1e0::99/128")}),
+		slices.Values([]netip.Prefix{p("100.64.0.1/32"), p("100.64.0.99/32"), p("fd06:6e7::99/128")}),
 		[]netip.Prefix{p("100.64.0.1/32")},
 	)))
-	want := set.SetOf([]netip.Prefix{p("100.64.0.99/32"), p("fd7a:115c:a1e0::99/128")})
+	want := set.SetOf([]netip.Prefix{p("100.64.0.99/32"), p("fd06:6e7::99/128")})
 	if !got.Equal(want) {
 		t.Errorf("orphanedAddrs = %v; want %v", got.Slice(), want.Slice())
 	}
@@ -1997,7 +1997,7 @@ func TestGetV6AvailableNilNFR(t *testing.T) {
 	if r.getV6FilteringAvailable() {
 		t.Error("getV6FilteringAvailable() = true with nil nfr; want false")
 	}
-	if r.isDeletableAddr(netip.MustParseAddr("fd7a:115c:a1e0::99")) {
+	if r.isDeletableAddr(netip.MustParseAddr("fd06:6e7::99")) {
 		t.Error("isDeletableAddr(v6) = true with nil nfr; want false")
 	}
 }
@@ -2012,7 +2012,7 @@ func TestSetSkipsV6OrphansWhenV6Unavailable(t *testing.T) {
 
 	fake.ips = []string{
 		"100.64.0.99/32 dev tailscale0",         // CGNAT v4 orphan, removable
-		"fd7a:115c:a1e0::99/128 dev tailscale0", // ULA v6 orphan, not removable without v6
+		"fd06:6e7::99/128 dev tailscale0", // ULA v6 orphan, not removable without v6
 	}
 	slices.Sort(fake.ips)
 
@@ -2029,7 +2029,7 @@ func TestSetSkipsV6OrphansWhenV6Unavailable(t *testing.T) {
 	if slices.Contains(fake.ips, "100.64.0.99/32 dev tailscale0") {
 		t.Errorf("v4 orphan was not removed; ips=%q", fake.ips)
 	}
-	if !slices.Contains(fake.ips, "fd7a:115c:a1e0::99/128 dev tailscale0") {
+	if !slices.Contains(fake.ips, "fd06:6e7::99/128 dev tailscale0") {
 		t.Errorf("v6 orphan should be left alone when v6 is unavailable; ips=%q", fake.ips)
 	}
 }
@@ -2047,7 +2047,7 @@ func TestSetSkipsV6WhenInterfaceV6Unusable(t *testing.T) {
 	lr.interfaceV6Usable = func() bool { return false }
 
 	cfg := &Config{
-		LocalAddrs:    mustCIDRs("100.64.0.1/32", "fd7a:115c:a1e0::1/128"),
+		LocalAddrs:    mustCIDRs("100.64.0.1/32", "fd06:6e7::1/128"),
 		NetfilterMode: netfilterOff,
 	}
 	if err := lr.Set(cfg); err != nil {
@@ -2059,7 +2059,7 @@ func TestSetSkipsV6WhenInterfaceV6Unusable(t *testing.T) {
 	if !slices.Contains(fake.ips, "100.64.0.1/32 dev tailscale0") {
 		t.Errorf("v4 address was not programmed; ips=%q", fake.ips)
 	}
-	if slices.Contains(fake.ips, "fd7a:115c:a1e0::1/128 dev tailscale0") {
+	if slices.Contains(fake.ips, "fd06:6e7::1/128 dev tailscale0") {
 		t.Errorf("v6 address should be skipped when the interface has no usable v6; ips=%q", fake.ips)
 	}
 }
@@ -2076,7 +2076,7 @@ func TestSetSnapshotsV6Usable(t *testing.T) {
 	}
 
 	cfg := &Config{
-		LocalAddrs:    mustCIDRs("100.64.0.1/32", "fd7a:115c:a1e0::1/128"),
+		LocalAddrs:    mustCIDRs("100.64.0.1/32", "fd06:6e7::1/128"),
 		Routes:        mustCIDRs("10.0.0.0/8", "fd00::/8"),
 		NetfilterMode: netfilterOff,
 	}
@@ -2095,7 +2095,7 @@ func TestCleanUpRemovesAllTailscaleAddrs(t *testing.T) {
 	fake := NewFakeOS(t)
 	fake.ips = []string{
 		"100.64.0.1/32 dev tailscale0",         // CGNAT v4
-		"fd7a:115c:a1e0::1/128 dev tailscale0", // ULA v6
+		"fd06:6e7::1/128 dev tailscale0", // ULA v6
 		"192.168.1.5/24 dev tailscale0",        // non-Tailscale, leave alone
 		"fe80::1/64 dev tailscale0",            // link-local v6, leave alone
 	}
@@ -2105,7 +2105,7 @@ func TestCleanUpRemovesAllTailscaleAddrs(t *testing.T) {
 
 	for _, gone := range []string{
 		"100.64.0.1/32 dev tailscale0",
-		"fd7a:115c:a1e0::1/128 dev tailscale0",
+		"fd06:6e7::1/128 dev tailscale0",
 	} {
 		if slices.Contains(fake.ips, gone) {
 			t.Errorf("Tailscale addr %q was not removed during cleanup; ips=%q", gone, fake.ips)
@@ -2127,12 +2127,12 @@ func TestCleanUpRemovesAllTailscaleAddrs(t *testing.T) {
 func TestCleanUpRemovesV6OrphanWithoutNetfilter(t *testing.T) {
 	fake := NewFakeOS(t)
 	fake.ips = []string{
-		"fd7a:115c:a1e0::99/128 dev tailscale0", // ULA v6 orphan
+		"fd06:6e7::99/128 dev tailscale0", // ULA v6 orphan
 	}
 
 	removeOrphanedAddrsForCleanup(t.Logf, fake, "tailscale0")
 
-	if slices.Contains(fake.ips, "fd7a:115c:a1e0::99/128 dev tailscale0") {
+	if slices.Contains(fake.ips, "fd06:6e7::99/128 dev tailscale0") {
 		t.Errorf("v6 orphan was not removed during cleanup; ips=%q", fake.ips)
 	}
 }
@@ -2146,13 +2146,13 @@ func TestCleanUpKeepsNearRangeAddrs(t *testing.T) {
 	fake := NewFakeOS(t)
 	remove := []string{
 		"100.64.0.99/32 dev tailscale0",         // CGNAT v4 orphan
-		"fd7a:115c:a1e0::99/128 dev tailscale0", // Tailscale ULA v6 orphan
+		"fd06:6e7::99/128 dev tailscale0", // Tailscale ULA v6 orphan
 	}
 	keep := []string{
 		"100.115.92.5/32 dev tailscale0",       // ChromeOS VM range: in CGNAT, not a Tailscale IP
 		"100.63.0.1/32 dev tailscale0",         // just below CGNAT
 		"100.128.0.1/32 dev tailscale0",        // just above CGNAT
-		"fd7a:115c:a1e1::1/128 dev tailscale0", // adjacent to the Tailscale ULA /48
+		"fd06:6e7:1::1/128 dev tailscale0", // adjacent to the Tailscale ULA /48
 		"192.168.1.5/24 dev tailscale0",        // non-Tailscale v4
 		"fe80::1/64 dev tailscale0",            // link-local v6
 	}
