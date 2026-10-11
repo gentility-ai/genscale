@@ -122,6 +122,8 @@ type userspaceEngine struct {
 	// no longer install per-config lookup closures.
 	peerConfigFn atomic.Pointer[func(key.NodePublic) (config wgcfg.PeerConfig, ok bool)]
 
+	onNoPeer func(src, dst netip.Addr, pkt []byte) // genscale: Config.OnNoPeer, see GENSCALE.md
+
 	lastCfg        wgcfg.Config
 	lastRouter     *router.Config
 	lastDNSConfig  dns.ConfigView // or invalid if none
@@ -268,6 +270,12 @@ type Config struct {
 	// WireGuard. The pkt slice is borrowed and must be copied if
 	// the callee needs to retain it.
 	OnDERPRecv func(regionID tailcfg.DERPRegionID, src key.NodePublic, pkt []byte) (handled bool)
+
+	// OnNoPeer, if non-nil, is called for every outbound packet wireguard-go
+	// is about to drop because no peer owns its destination. It runs on the
+	// send path, once per such packet: it must not block, and pkt is borrowed
+	// and must be copied to be kept. genscale: see GENSCALE.md.
+	OnNoPeer func(src, dst netip.Addr, pkt []byte)
 }
 
 // NewFakeUserspaceEngine returns a new userspace engine for testing.
@@ -381,6 +389,7 @@ func NewUserspaceEngine(logf logger.Logf, conf Config) (_ Engine, reterr error) 
 		controlKnobs:   conf.ControlKnobs,
 		reconfigureVPN: conf.ReconfigureVPN,
 		health:         conf.HealthTracker,
+		onNoPeer:       conf.OnNoPeer, // genscale: see GENSCALE.md
 	}
 
 	if buildfeatures.HasBird && conf.BIRDSocket != "" {
@@ -743,12 +752,21 @@ func (e *userspaceEngine) SetPeerByIPPacketFunc(fn func(netip.Addr) (_ key.NodeP
 		e.wgdev.SetPeerByIPPacketFunc(nil)
 		return
 	}
-	e.wgdev.SetPeerByIPPacketFunc(func(_, dst netip.Addr, _ []byte) (device.NoisePublicKey, bool) {
-		if pk, ok := fn(dst); ok {
-			return pk.Raw32(), true
-		}
-		return device.NoisePublicKey{}, false
+	e.wgdev.SetPeerByIPPacketFunc(func(src, dst netip.Addr, pkt []byte) (device.NoisePublicKey, bool) {
+		return e.peerForPacket(fn, src, dst, pkt) // genscale: named, for OnNoPeer; see GENSCALE.md
 	})
+}
+
+// peerForPacket is SetPeerByIPPacketFunc's lookup, and on a miss tells
+// OnNoPeer before wireguard-go drops the packet. genscale: see GENSCALE.md.
+func (e *userspaceEngine) peerForPacket(fn func(netip.Addr) (key.NodePublic, bool), src, dst netip.Addr, pkt []byte) (device.NoisePublicKey, bool) {
+	if pk, ok := fn(dst); ok {
+		return pk.Raw32(), true
+	}
+	if e.onNoPeer != nil {
+		e.onNoPeer(src, dst, pkt)
+	}
+	return device.NoisePublicKey{}, false
 }
 
 func (e *userspaceEngine) SetPeerSessionStateFunc(fn func(key.NodePublic, device.PeerSessionInfo)) {
