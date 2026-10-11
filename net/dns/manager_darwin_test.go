@@ -55,8 +55,8 @@ func TestSetDNS(t *testing.T) {
 				MatchDomains: []dnsname.FQDN{"example.com.", "ts.net."},
 			},
 			fileContents: map[string]string{
-				"example.com": macResolverFileHeader + "nameserver 100.100.100.100\n",
-				"ts.net":      macResolverFileHeader + "nameserver 100.100.100.100\n",
+				"example.com": macResolverFileHeader + "nameserver 100.100.100.100\nflags a aaaa\n",
+				"ts.net":      macResolverFileHeader + "nameserver 100.100.100.100\nflags a aaaa\n",
 			},
 		},
 		{
@@ -67,7 +67,7 @@ func TestSetDNS(t *testing.T) {
 				MatchDomains:  []dnsname.FQDN{"ts.net."},
 			},
 			fileContents: map[string]string{
-				"ts.net":      macResolverFileHeader + "nameserver 100.100.100.100\n",
+				"ts.net":      macResolverFileHeader + "nameserver 100.100.100.100\nflags a aaaa\n",
 				"search.6net": macResolverFileHeader + "search tail1234.ts.net\n",
 			},
 		},
@@ -80,8 +80,8 @@ func TestSetDNS(t *testing.T) {
 				MatchDomains:  []dnsname.FQDN{"0.0.0.0.7.e.6.0.6.0.d.f.ip6.arpa.", "xlabs.6net.io."},
 			},
 			fileContents: map[string]string{
-				"0.0.0.0.7.e.6.0.6.0.d.f.ip6.arpa": macResolverFileHeader + "nameserver fd06:6e7::53\n",
-				"xlabs.6net.io":                    macResolverFileHeader + "nameserver fd06:6e7::53\n",
+				"0.0.0.0.7.e.6.0.6.0.d.f.ip6.arpa": macResolverFileHeader + "nameserver fd06:6e7::53\nflags a aaaa\n",
+				"xlabs.6net.io":                    macResolverFileHeader + "nameserver fd06:6e7::53\nflags a aaaa\n",
 				"search.6net":                      macResolverFileHeader + "search xlabs.6net.io\n",
 			},
 		},
@@ -221,7 +221,7 @@ func TestSetDNSSplitRemovesGlobal(t *testing.T) {
 		t.Errorf("scutil scripts mismatch:\ngot:\n%s\nwant:\n%s", strings.Join(gotScripts, "\n---\n"), wantScript)
 	}
 
-	const wantFile = macResolverFileHeader + "nameserver 100.100.100.100\n"
+	const wantFile = macResolverFileHeader + "nameserver 100.100.100.100\nflags a aaaa\n" // genscale: see GENSCALE.md
 	gotFile, err := os.ReadFile(filepath.Join(c.resolverDir, "ts.net"))
 	if err != nil {
 		t.Fatalf("reading split resolver file: %v", err)
