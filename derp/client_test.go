@@ -220,7 +220,7 @@ func TestClientSendPingPongMetrics(t *testing.T) {
 			t.Run(fmt.Sprintf("frame_%x/fail_%v", frame, fail), func(t *testing.T) {
 				beforePing, beforePong := metricClientSendPing.Value(), metricClientSendPong.Value()
 				var buf bytes.Buffer
-				c := &Client{bw: bufio.NewWriter(&buf)}
+				c := &Client{bw: bufio.NewWriter(&buf), clock: &tstest.Clock{}} // genscale: a ping or pong is written under sendTimeout
 				if fail {
 					// A buffered writer retains its first error. Neither a failed
 					// flush nor an already broken writer should count a send.
@@ -349,7 +349,8 @@ func TestClientRecvPeerPresent(t *testing.T) {
 func TestClientSendPing(t *testing.T) {
 	var buf bytes.Buffer
 	c := &Client{
-		bw: bufio.NewWriter(&buf),
+		bw:    bufio.NewWriter(&buf),
+		clock: &tstest.Clock{}, // genscale: a ping or pong is written under sendTimeout
 	}
 	if err := c.SendPing([8]byte{1, 2, 3, 4, 5, 6, 7, 8}); err != nil {
 		t.Fatal(err)
@@ -366,7 +367,8 @@ func TestClientSendPing(t *testing.T) {
 func TestClientSendPong(t *testing.T) {
 	var buf bytes.Buffer
 	c := &Client{
-		bw: bufio.NewWriter(&buf),
+		bw:    bufio.NewWriter(&buf),
+		clock: &tstest.Clock{}, // genscale: a ping or pong is written under sendTimeout
 	}
 	if err := c.SendPong([8]byte{1, 2, 3, 4, 5, 6, 7, 8}); err != nil {
 		t.Fatal(err)

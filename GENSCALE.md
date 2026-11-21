@@ -136,6 +136,18 @@ A4–A5 in the gentility repo):
   endpoint named a port nothing listened on). `betterAddr`'s +10 for IPv6 is
   upstream's and stays. Pinned by `wgengine/magicsock/magicsock_genscale_test.go`.
 
+The relay, so a connection that stops taking bytes is replaced:
+
+- `derp/derp_client.go` `send` and `sendPingOrPong`: one packet, ping or
+  pong may wait `sendTimeout` (10 s) to be written; past it the connection is
+  closed, the write fails and `derphttp` redials (upstream sets no limit, so
+  a relay connection whose sent bytes stop being acknowledged while its
+  received ones keep arriving blocks the node's only relay writer for as long
+  as the connection lives; seen 2026-11-21, a Mac unreachable for six hours).
+  Upstream's `ForwardPacket` already does this at 5 s. Pinned by
+  `derp/client_genscale_test.go`; `derp/client_test.go`'s ping and pong tests
+  are given a clock.
+
 Tests in `net/tsaddr`, `net/dns/...`, `net/netmon`,
 `wgengine/router/osrouter` and `ipn/ipnlocal`'s `TestDNSConfigForNetmap` are
 updated to these values; `net/tsaddr` pins the
