@@ -237,6 +237,10 @@ func (c *Client) send(dstKey key.NodePublic, pkt []byte) (ret error) {
 			return nil // drop
 		}
 	}
+	// genscale: see sendTimeout.
+	timer := c.clock.AfterFunc(sendTimeout, c.writeTimeoutFired)
+	defer timer.Stop()
+
 	if err := WriteFrameHeader(c.bw, FrameSendPacket, uint32(key.NodePublicRawLen+len(pkt))); err != nil {
 		return err
 	}
@@ -283,6 +287,16 @@ func (c *Client) ForwardPacket(srcKey, dstKey key.NodePublic, pkt []byte) (err e
 
 func (c *Client) writeTimeoutFired() { c.nc.Close() }
 
+// genscale: sendTimeout is how long one packet, ping or pong may wait to be
+// written to the relay before the connection is closed, which fails the write
+// and has the caller redial. Upstream sets no limit on these writes: a relay
+// connection whose sent bytes stop being acknowledged while its received ones
+// keep arriving blocks the one goroutine that writes to it for as long as the
+// connection lives, and nothing the node sends leaves it. A write waits only
+// once the socket's send buffer is full, so this is ten seconds in which the
+// relay took nothing.
+const sendTimeout = 10 * time.Second
+
 func (c *Client) SendPing(data [8]byte) error {
 	return c.sendPingOrPong(FramePing, data)
 }
@@ -294,6 +308,10 @@ func (c *Client) SendPong(data [8]byte) error {
 func (c *Client) sendPingOrPong(typ FrameType, data [8]byte) error {
 	c.wmu.Lock()
 	defer c.wmu.Unlock()
+	// genscale: see sendTimeout.
+	timer := c.clock.AfterFunc(sendTimeout, c.writeTimeoutFired)
+	defer timer.Stop()
+
 	if err := WriteFrameHeader(c.bw, typ, 8); err != nil {
 		return err
 	}
