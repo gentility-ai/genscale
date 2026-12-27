@@ -14,6 +14,10 @@ divergence from upstream is listed below, and the patch stays that small.
   from that tag, with the patch re-applied and `N` restarting at 1.
 - **A tag, once pushed, is never moved or re-pushed.** proxy.golang.org caches
   it forever. A fix is the next `N`.
+- This branch is the patch on upstream `v1.106.8`, the newest stable (even
+  minor, not `-pre`) tag when it was cut. The patch was first written on
+  `v1.101.0-pre`; what changed in carrying it over is under
+  "Carried to v1.106.8" below.
 
 ## Divergences
 
@@ -46,7 +50,13 @@ Linux netfilter, so stopping or cleaning up never removes an installed
 - `wgengine/router/osrouter/router_linux.go` `cleanUp` (the
   `router.CleanUp` hook): a no-op (upstream runs `IPTablesCleanUp` and
   `NfTablesCleanUp`, which delete the `ts-*` chains and their hooks by name).
-  6net runs with netfilter off and never adds them.
+  6net runs with netfilter off and never adds them. Since v1.102 upstream's
+  hook also deletes every address in Tailscale's ranges from the interface
+  it is given (`removeOrphanedAddrsForCleanup`); the no-op leaves that out
+  too. The running router's `Set` does the same sweep on its own interface
+  and is upstream's, unchanged: a stale address in 6net's range or
+  `100.64.0.0/10` on 6net's interface is removed, and no other interface is
+  read.
 
 Resolver files, so we never touch Tailscale's:
 
@@ -59,7 +69,8 @@ Resolver files, so we never touch Tailscale's:
   `resolvconf-overwrite` docs is dropped.
 - `net/dns/openresolv.go`: the openresolv snippet is `gentility` (upstream
   `tailscale`), so `SetDNS` and `CleanUp` never replace or delete
-  Tailscale's.
+  Tailscale's, and `GetBaseConfig` leaves out the `gentility` snippet when it
+  reads the others.
 - `net/dns/debian_resolvconf.go`, `net/dns/resolvconf-workaround.sh`: the
   Debian resolvconf record is `tun-gentility.inet` (upstream
   `tun-tailscale.inet`) and the libc hook is `update-libc.d/gentility`
@@ -80,11 +91,10 @@ Resolver files, so we never touch Tailscale's:
 MagicDNS on macOS, where the OS configurator is the `/etc/resolver`
 `darwinConfigurator` (not Tailscale.app's NetworkExtension):
 
-- `net/dns/manager.go` `compileConfig`: on darwin, when the base config
-  parses, `MatchDomains` is every route domain (upstream sets them only on
-  iOS, and the configurator writes a resolver file per MatchDomain and
-  nothing else, so no query reached quad-100). `Routes["."]` keeps the base
-  nameservers, as upstream.
+- `net/dns/manager.go` `compileConfig` is upstream's: since v1.102 it makes
+  every route domain a `MatchDomain` on macOS `tailscaled` itself (see
+  "Carried to v1.106.8"). `net/dns/manager_test.go`'s
+  `darwin-6net-magicdns-matches-every-route` pins that for 6net's config.
 - `ipn/ipnlocal/local.go` `magicDNSRootDomains`: the reverse zone is 6net's,
   `0.0.0.0.7.e.6.0.6.0.d.f.ip6.arpa.`, and the `64-127.100.in-addr.arpa.`
   zones are dropped (upstream routes Tailscale's ULA and CGNAT zones, which
@@ -114,8 +124,11 @@ Refused reach, so a refused connection can be seen and reported:
 - `wgengine/userspace.go`: `Config.OnNoPeer(src, dst, pkt)`, called for
   each outbound packet no peer owns, just before wireguard-go drops it
   (upstream drops silently). `SetPeerByIPPacketFunc`'s closure is now the
-  method `peerForPacket`, so the hook is testable. Pinned by
-  `wgengine/userspace_genscale_test.go`.
+  method `peerForPacket`, so the hook is testable. "No peer" is the answer
+  of the lookup `LocalBackend` installs: no node in the netmap has the
+  destination address and no route covers it. With no lookup installed
+  (`SetPeerByIPPacketFunc(nil)`), wireguard-go uses its own table and the
+  hook is not called. Pinned by `wgengine/userspace_genscale_test.go`.
 
 Endpoints on a LAN, so two 6net nodes beside each other take the IPv6 path
 (the Desk phone's design, docs/plans/2026-10-27-desk-mobile-fast-open-design.md
@@ -160,6 +173,42 @@ Tests in `net/tsaddr`, `net/dns/...`, `net/netmon`,
 updated to these values; `net/tsaddr` pins the
 ranges and refuses an address in Tailscale's ULA.
 
+## Carried to v1.106.8
+
+The patch was re-applied commit by commit on upstream `v1.106.8`. What is
+different from the patch on `v1.101.0-pre`:
+
+- **Dropped: `compileConfig`'s darwin `MatchDomains`.** Upstream does it
+  (9013b6ec1 and 10672a63f, both in v1.102.0): a split-capable configurator
+  that is not iOS or the sandboxed macOS app gets every route as a
+  `MatchDomain` and returns without reading the base config. Two things
+  differ from the old patch, which kept the base config: `Routes["."]` is no
+  longer the machine's own nameservers on macOS, so a name outside every
+  route asked of quad-100 directly is answered SERVFAIL, not forwarded; and
+  the machine's own search domains are no longer copied into `search.6net`.
+- **Changed: `OnNoPeer`.** Upstream removed the engine's own route table
+  (`peerByIPRoute`, 2506ede86 in v1.102.0) and moved routes into the lookup
+  `LocalBackend` installs. `peerForPacket` calls that lookup and then the
+  hook. An engine with no lookup installed never calls the hook; before,
+  the engine's table answered and a miss there called it.
+- **Changed: `cleanUp`.** Still a no-op; upstream's hook grew an address
+  sweep, described above.
+- **Changed: openresolv.** Upstream rewrote `GetBaseConfig` (1e69418c2 in
+  v1.104.0); the snippet name is changed in its new filter. It also drops
+  the service addresses (`100.100.100.100` and `fd06:6e7::53`) from the base
+  config, so beside a Tailscale that uses openresolv, 6net's resolver no
+  longer forwards to Tailscale's quad-100.
+- **Added: the macOS global resolver key**, for a name upstream introduced in
+  v1.102.
+- **Tests upstream added since, updated to these values:** `net/tsaddr`
+  `TestFirstTailscaleAddrs`; `wgengine/router/osrouter`'s orphaned-address
+  tests; `net/dns/openresolv_test.go` (snippet name, service address);
+  `net/dns/manager_darwin_test.go` `TestSetDNSSplitRemovesGlobal` (the
+  `flags` line); `derp/client_test.go` `TestClientSendPingPongMetrics` (given
+  a clock). `net/tstun/wrap_genscale_test.go` reads the notice from
+  `injectionQueue`, which replaced `vectorOutbound`.
+- Every other hunk applied as written.
+
 ## Deliberately not changed
 
 - **IPv4 CGNAT (`100.64.0.0/10`) and `100.100.100.100`.** 6net is IPv6-only;
@@ -172,5 +221,8 @@ ranges and refuses an address in Tailscale's ULA.
   upstream binary the connector never links or builds.
 - **Comments in `tailcfg`, `types/netmap` and `wgengine/netstack`** that cite
   Tailscale's range as an example.
+- **FreeBSD's pf rules (`wgengine/router/osrouter/router_freebsd.go`)**, new
+  in v1.104: the anchor is named `tailscale` and its NAT rule names
+  `fd7a:115c:a1e0::/48`. FreeBSD is not a 6net platform.
 - **Upstream tests outside the packages above** still assert
   `fd7a:115c:a1e0`. They are not run for genscale.
