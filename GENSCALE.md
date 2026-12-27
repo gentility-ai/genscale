@@ -69,6 +69,13 @@ Resolver files, so we never touch Tailscale's:
 - `net/dns/resolvconfpath_default.go`, `net/dns/resolvconfpath_gokrazy.go`:
   backup `resolv.pre-gentility-backup.conf` (upstream
   `resolv.pre-tailscale-backup.conf`).
+- `net/dns/manager_darwin.go` `macOSGlobalDNSKey`: the SystemConfiguration
+  dynamic-store key a global (no match domain) resolver is written to is
+  `State:/Network/Service/C528AB9B-540F-42DD-9363-5A7D988C6BC1/DNS` (upstream
+  `…/FF457792-79C0-4A25-8392-D875BBEACCA6/DNS`, new in v1.102). `SetDNS`
+  removes the key on every split configuration and `Close` on every stop and
+  cleanup, so sharing upstream's would delete an installed `tailscaled`'s
+  global resolver. Pinned by `net/dns/manager_genscale_darwin_test.go`.
 
 MagicDNS on macOS, where the OS configurator is the `/etc/resolver`
 `darwinConfigurator` (not Tailscale.app's NetworkExtension):

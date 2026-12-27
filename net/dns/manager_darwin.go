@@ -132,7 +132,11 @@ func (c *darwinConfigurator) SetDNS(cfg OSConfig) error {
 // tailscaled's global DNS resolver. The UUID does not identify a real network
 // service; it just gives tailscaled one well-known dynamic-store location to
 // set and later remove.
-const macOSGlobalDNSKey = "State:/Network/Service/FF457792-79C0-4A25-8392-D875BBEACCA6/DNS"
+//
+// genscale: the UUID is 6net's own (upstream FF457792-79C0-4A25-8392-D875BBEACCA6),
+// so setting or removing our resolver never touches an installed tailscaled's.
+// See GENSCALE.md.
+const macOSGlobalDNSKey = "State:/Network/Service/C528AB9B-540F-42DD-9363-5A7D988C6BC1/DNS"
 
 // setGlobalDNS installs cfg.Nameservers as a default resolver using
 // SystemConfiguration's dynamic store. /etc/resolver is only a split-DNS
