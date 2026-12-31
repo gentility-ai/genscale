@@ -148,6 +148,13 @@ The relay, so a connection that stops taking bytes is replaced:
   `derp/client_genscale_test.go`; `derp/client_test.go`'s ping and pong tests
   are given a clock.
 
+Closing a node, so it ends whatever connections it has open:
+
+- `wgengine/netstack/netstack.go` `Close`: the link endpoint is closed after
+  its reader has ended and before the gVisor stack is. This is upstream's own
+  order from v1.106.0 on, so a base from there on needs no patch for it.
+  Pinned by `wgengine/netstack/netstack_genscale_test.go`.
+
 Tests in `net/tsaddr`, `net/dns/...`, `net/netmon`,
 `wgengine/router/osrouter` and `ipn/ipnlocal`'s `TestDNSConfigForNetmap` are
 updated to these values; `net/tsaddr` pins the

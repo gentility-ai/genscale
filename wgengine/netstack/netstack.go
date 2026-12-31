@@ -448,7 +448,12 @@ func Create(logf logger.Logf, tundev *tstun.Wrapper, e wgengine.Engine, mc *magi
 
 func (ns *Impl) Close() error {
 	stacksForMetrics.Delete(ns)
+	// genscale: the reader of linkEP's queue ends first, then the queue is
+	// closed, and only then the stack: closing the stack writes to the queue
+	// for each connection that is open, and a write to a closed queue returns.
+	// This is upstream's order from v1.106.0 on.
 	ns.ctxCancel()
+	ns.linkEP.Close()
 	ns.ipstack.Close()
 	ns.ipstack.Wait()
 	ns.injectWG.Wait()
