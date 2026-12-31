@@ -29,6 +29,9 @@ import (
 
 const webClientPort = tsconst.WebListenPort
 
+// genscale: webClientBuilt reports whether this build has the web client.
+const webClientBuilt = true
+
 // webClient holds state for the web interface for managing this
 // tailscale instance. The web interface is not used by default,
 // but initialized by calling LocalBackend.WebClientGetOrInit.

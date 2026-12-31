@@ -155,6 +155,15 @@ Closing a node, so it ends whatever connections it has open:
   order from v1.106.0 on, so a base from there on needs no patch for it.
   Pinned by `wgengine/netstack/netstack_genscale_test.go`.
 
+A build without the web client (`ts_omit_webclient`, and iOS and Android):
+
+- `ipn/ipnlocal/local.go` `ShouldRunWebClient`: false where the web client is
+  not built, whatever the netmap says (upstream asks the netmap alone). The
+  service address answers port 80 with its status page then. `webClientBuilt`
+  is in `web_client.go` and `web_client_stub.go`. Pinned by
+  `ipn/ipnlocal/web_client_genscale_test.go`, which is to be run with
+  `-tags ts_omit_webclient` too.
+
 Tests in `net/tsaddr`, `net/dns/...`, `net/netmon`,
 `wgengine/router/osrouter` and `ipn/ipnlocal`'s `TestDNSConfigForNetmap` are
 updated to these values; `net/tsaddr` pins the

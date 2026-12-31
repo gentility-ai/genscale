@@ -6735,7 +6735,11 @@ func (b *LocalBackend) ShouldRunSSH() bool { return b.sshAtomicBool.Load() && en
 // ShouldRunWebClient reports whether the web client is being run
 // within this tailscaled instance. ShouldRunWebClient is safe to
 // call regardless of whether b.mu is held or not.
-func (b *LocalBackend) ShouldRunWebClient() bool { return b.webClientAtomicBool.Load() }
+//
+// genscale: it is false in a build that has no web client.
+func (b *LocalBackend) ShouldRunWebClient() bool {
+	return webClientBuilt && b.webClientAtomicBool.Load()
+}
 
 // ShouldExposeRemoteWebClient reports whether the web client should
 // accept connections via [tailscale IP]:5252 in addition to the default

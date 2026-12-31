@@ -12,6 +12,9 @@ import (
 
 const webClientPort = 5252
 
+// genscale: webClientBuilt reports whether this build has the web client.
+const webClientBuilt = false
+
 type webClient struct{}
 
 func (b *LocalBackend) ConfigureWebClient(any) {}
