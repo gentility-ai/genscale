@@ -154,6 +154,13 @@ Closing a node, so it ends whatever connections it has open:
   its reader has ended and before the gVisor stack is. This is upstream's own
   order from v1.106.0 on, so a base from there on needs no patch for it.
   Pinned by `wgengine/netstack/netstack_genscale_test.go`.
+- `ipn/ipnlocal/local.go` `setControlClientStatusLocked`: a netmap that was
+  begun before the head's client was replaced or reset is not taken on. This
+  is upstream's `b9d5ff3ae7`, in v1.106.0 and later.
+- `ipn/ipnlocal/local.go` `Shutdown`: the head's client is reset, so a closed
+  engine takes on nothing more from it. This is upstream's `717ac8d76e`, which
+  no release has yet (v1.106.7 does not). Both are pinned by
+  `ipn/ipnlocal/closed_genscale_test.go`.
 
 A build without the web client (`ts_omit_webclient`, and iOS and Android):
 

@@ -1319,7 +1319,9 @@ func (b *LocalBackend) Shutdown() {
 		}
 		b.mu.Lock()
 	}
-	cc := b.cc
+	// genscale: no status of this client's is taken on from here. Upstream's
+	// 717ac8d76e.
+	cc := b.resetControlClientLocked()
 	if b.sshServer != nil {
 		b.sshServer.Shutdown()
 		b.sshServer = nil
@@ -1985,8 +1987,13 @@ func (b *LocalBackend) setControlClientStatusLocked(c controlclient.Client, st c
 			b.logf("[v1] TKA sync error: %v", err)
 		}
 		b.mu.Lock()
-		// As we stepped outside of the lock, it's possible for b.cc
-		// to now be nil.
+		// genscale: the client may have been replaced or reset while b.mu was
+		// released, and this netmap is not taken on then. Upstream's b9d5ff3ae7.
+		if b.cc != c {
+			b.logf("Ignoring SetControlClientStatus from old client")
+			return
+		}
+		// b.cc is nil for a cached netmap applied by startLocked.
 		if b.cc != nil {
 			if b.tka != nil {
 				head, err := b.tka.authority.Head().MarshalText()
