@@ -159,8 +159,12 @@ Closing a node, so it ends whatever connections it has open:
   is upstream's `b9d5ff3ae7`, in v1.106.0 and later.
 - `ipn/ipnlocal/local.go` `Shutdown`: the head's client is reset, so a closed
   engine takes on nothing more from it. This is upstream's `717ac8d76e`, which
-  no release has yet (v1.106.7 does not). Both are pinned by
+  no release has yet (v1.106.8 does not). Both are pinned by
   `ipn/ipnlocal/closed_genscale_test.go`.
+- `wgengine/magicsock/derp.go` `derpWriteChanForRegion`: the end of the first
+  connection to a relay is told with `Conn.mu` held, so that a `Close` that
+  waits for it is told. Upstream's `main` and v1.106.8 tell it without the
+  lock. Pinned by `wgengine/magicsock/closing_genscale_test.go`.
 
 A build without the web client (`ts_omit_webclient`, and iOS and Android):
 

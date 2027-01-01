@@ -455,7 +455,10 @@ func (c *Conn) derpWriteChanForRegion(regionID int, peer key.NodePublic) chan de
 		go func() {
 			dc.Connect(ctx)
 			close(c.derpStarted)
+			// genscale: Close holds c.mu from its look at derpStarted until it waits.
+			c.mu.Lock()
 			c.muCond.Broadcast()
+			c.mu.Unlock()
 		}()
 	}
 
